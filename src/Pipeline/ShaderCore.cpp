@@ -942,7 +942,8 @@ Modf(const rr::RValue<SIMD::Float> &val)
 	auto abs = Abs(val);
 	auto sign = Sign(val);
 	auto whole = Floor(abs) * sign;
-	auto frac = Frac(abs) * sign;
+	auto isInf = CmpEQ(As<SIMD::UInt>(abs), SIMD::UInt(0x7F800000));
+	auto frac = As<SIMD::Float>(~isInf & As<SIMD::UInt>(Frac(abs))) * sign;
 	return std::make_pair(whole, frac);
 }
 
