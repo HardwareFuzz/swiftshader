@@ -1514,7 +1514,7 @@ Int4 SamplerCore::cubeFace(Float4 &U, Float4 &V, Float4 &x, Float4 &y, Float4 &z
 	Int4 zx = CmpNLE(absZ, absX);  // abs(z) > abs(x)
 	Int4 xMajor = xy & ~zx;        // abs(x) > abs(y) && abs(x) > abs(z)
 	Int4 yMajor = yz & ~xy;        // abs(y) > abs(z) && abs(y) > abs(x)
-	Int4 zMajor = zx & ~yz;        // abs(z) > abs(x) && abs(z) > abs(y)
+	Int4 zMajor = ~(xMajor | yMajor);  // fallback to Z when |x| == |y| == |z|
 
 	// FACE_POSITIVE_X = 000b
 	// FACE_NEGATIVE_X = 001b
