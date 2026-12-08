@@ -547,6 +547,12 @@ Float4 Blitter::readFloat4(Pointer<Byte> element, const State &state)
 		UNSUPPORTED("Blitter source format %d", (int)state.sourceFormat);
 	}
 
+	if(state.sourceFormat.isSignedNormalized())
+	{
+		float4 unscale = state.sourceFormat.getScale();
+		c = Max(c, Float4(-unscale.x, -unscale.y, -unscale.z, -unscale.w));
+	}
+
 	return c;
 }
 
