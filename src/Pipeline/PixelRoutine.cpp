@@ -869,33 +869,30 @@ Byte8 PixelRoutine::stencilReplaceRef()
 
 Byte8 PixelRoutine::stencilOperation(const Byte8 &bufferValue, VkStencilOp operation, bool isBack)
 {
-	if(hasStencilReplaceRef())
+	switch(operation)
 	{
-		return stencilReplaceRef();
-	}
-	else
-	{
-		switch(operation)
+	case VK_STENCIL_OP_KEEP:
+		return bufferValue;
+	case VK_STENCIL_OP_ZERO:
+		return Byte8(0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00);
+	case VK_STENCIL_OP_REPLACE:
+		if(hasStencilReplaceRef())
 		{
-		case VK_STENCIL_OP_KEEP:
-			return bufferValue;
-		case VK_STENCIL_OP_ZERO:
-			return Byte8(0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00);
-		case VK_STENCIL_OP_REPLACE:
-			return *Pointer<Byte8>(data + OFFSET(DrawData, stencil[isBack].referenceQ));
-		case VK_STENCIL_OP_INCREMENT_AND_CLAMP:
-			return AddSat(bufferValue, Byte8(1, 1, 1, 1, 1, 1, 1, 1));
-		case VK_STENCIL_OP_DECREMENT_AND_CLAMP:
-			return SubSat(bufferValue, Byte8(1, 1, 1, 1, 1, 1, 1, 1));
-		case VK_STENCIL_OP_INVERT:
-			return bufferValue ^ Byte8(0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF);
-		case VK_STENCIL_OP_INCREMENT_AND_WRAP:
-			return bufferValue + Byte8(1, 1, 1, 1, 1, 1, 1, 1);
-		case VK_STENCIL_OP_DECREMENT_AND_WRAP:
-			return bufferValue - Byte8(1, 1, 1, 1, 1, 1, 1, 1);
-		default:
-			UNSUPPORTED("VkStencilOp: %d", int(operation));
+			return stencilReplaceRef();
 		}
+		return *Pointer<Byte8>(data + OFFSET(DrawData, stencil[isBack].referenceQ));
+	case VK_STENCIL_OP_INCREMENT_AND_CLAMP:
+		return AddSat(bufferValue, Byte8(1, 1, 1, 1, 1, 1, 1, 1));
+	case VK_STENCIL_OP_DECREMENT_AND_CLAMP:
+		return SubSat(bufferValue, Byte8(1, 1, 1, 1, 1, 1, 1, 1));
+	case VK_STENCIL_OP_INVERT:
+		return bufferValue ^ Byte8(0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF);
+	case VK_STENCIL_OP_INCREMENT_AND_WRAP:
+		return bufferValue + Byte8(1, 1, 1, 1, 1, 1, 1, 1);
+	case VK_STENCIL_OP_DECREMENT_AND_WRAP:
+		return bufferValue - Byte8(1, 1, 1, 1, 1, 1, 1, 1);
+	default:
+		UNSUPPORTED("VkStencilOp: %d", int(operation));
 	}
 
 	return Byte8(0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00);
