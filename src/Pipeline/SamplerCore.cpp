@@ -2528,6 +2528,19 @@ void SamplerCore::address(const Float4 &uvw, Int4 &xyz0, Int4 &xyz1, Float4 &f, 
 
 			return;
 		}
+		else if(state.textureFilter == FILTER_GATHER && addressingMode == ADDRESSING_MIRRORONCE)
+		{
+			coord = coord * Float4(dim);
+			coord -= Float4(0.5f);
+			Float4 floor = Floor(coord);
+			xyz0 = Int4(floor);
+			xyz1 = xyz0 + Int4(1);
+
+			xyz0 = Min(Max(mirror(xyz0), Int4(0)), maxXYZ);
+			xyz1 = Min(Max(mirror(xyz1), Int4(0)), maxXYZ);
+
+			return;
+		}
 		else
 		{
 			switch(addressingMode)
