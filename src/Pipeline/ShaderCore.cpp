@@ -490,7 +490,10 @@ RValue<SIMD::Float> Tanh(RValue<SIMD::Float> x, bool relaxedPrecision)
 {
 	SIMD::Float e_x = Exp(x, relaxedPrecision);
 	SIMD::Float e_minus_x = Exp(-x, relaxedPrecision);
-	return (e_x - e_minus_x) / (e_x + e_minus_x);
+	SIMD::Float res = (e_x - e_minus_x) / (e_x + e_minus_x);
+	SIMD::Int sat = CmpNLT(Abs(x), 10.0f);
+	SIMD::Int one = (As<SIMD::Int>(x) & SIMD::Int(0x80000000)) | SIMD::Int(0x3F800000);
+	return As<SIMD::Float>((sat & one) | (~sat & As<SIMD::Int>(res)));
 }
 
 RValue<SIMD::Float> Asinh(RValue<SIMD::Float> x, bool relaxedPrecision)
