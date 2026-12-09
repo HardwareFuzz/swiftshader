@@ -187,7 +187,7 @@ void Spirv::EvalSpecConstantUnaryOp(InsnIterator insn)
 				// Can do this nicer with host code, but want to perfectly mirror the reactor code we emit.
 				auto abs = bit_cast<float>(l & 0x7FFFFFFF);
 				auto sign = l & 0x80000000;
-				auto isZero = abs < 0.000061035f ? ~0u : 0u;
+				auto isZero = abs < 0.00006103515625f ? ~0u : 0u;
 				auto isInf = abs > 65504.0f ? ~0u : 0u;
 				auto isNaN = (abs != abs) ? ~0u : 0u;
 				auto isInfOrNan = isInf | isNaN;
