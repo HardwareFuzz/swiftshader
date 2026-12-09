@@ -495,7 +495,12 @@ RValue<SIMD::Float> Tanh(RValue<SIMD::Float> x, bool relaxedPrecision)
 
 RValue<SIMD::Float> Asinh(RValue<SIMD::Float> x, bool relaxedPrecision)
 {
-	return Log(x + Sqrt(x * x + 1.0f, relaxedPrecision), relaxedPrecision);
+	SIMD::Float absX = Abs(x);
+	SIMD::Int large = CmpNLT(absX, 1e9f);
+	SIMD::Float smallRes = Log(absX + Sqrt(absX * absX + 1.0f, relaxedPrecision), relaxedPrecision);
+	SIMD::Float largeRes = Log(absX, relaxedPrecision) + 0.69314718f;  // ln(2)
+	SIMD::Float res = As<SIMD::Float>((large & As<SIMD::Int>(largeRes)) | (~large & As<SIMD::Int>(smallRes)));
+	return As<SIMD::Float>((As<SIMD::UInt>(x) & SIMD::UInt(0x80000000)) | (As<SIMD::UInt>(res) & SIMD::UInt(0x7FFFFFFF)));
 }
 
 RValue<SIMD::Float> Acosh(RValue<SIMD::Float> x, bool relaxedPrecision)
