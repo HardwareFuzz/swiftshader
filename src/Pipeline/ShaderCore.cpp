@@ -336,18 +336,21 @@ static RValue<SIMD::Float> Exp2_legacy(RValue<SIMD::Float> x0)
 RValue<SIMD::Float> Exp2(RValue<SIMD::Float> x, bool relaxedPrecision)
 {
 	// Clamp to prevent overflow past the representation of infinity.
+	SIMD::Int isNaN = IsNan(x);
 	SIMD::Float x0 = x;
 	x0 = Min(x0, 128.0f);
 	x0 = Max(x0, As<SIMD::Float>(SIMD::Int(0xC2FDFFFF)));  // -126.999992
 
 	if(SWIFTSHADER_LEGACY_PRECISION)  // TODO(chromium:1299047)
 	{
-		return Exp2_legacy(x0);
+		SIMD::Float res = Exp2_legacy(x0);
+		return As<SIMD::Float>((isNaN & As<SIMD::Int>(x)) | (~isNaN & As<SIMD::Int>(res)));
 	}
 
 	SIMD::Float xi = Floor(x0);
 	SIMD::Float f = x0 - xi;
 
+	SIMD::Int i;
 	if(!relaxedPrecision)  // highp
 	{
 		// Polynomial which approximates (2^x-x-1)/x. Multiplying with x
@@ -363,9 +366,7 @@ RValue<SIMD::Float> Exp2(RValue<SIMD::Float> x, bool relaxedPrecision)
 		// bit_cast<float>(int(x * 2^23)) is a piecewise linear approximation of 2^x.
 		// See "Fast Exponential Computation on SIMD Architectures" by Malossi et al.
 		SIMD::Float y = MulAdd(r, f, x0);
-		SIMD::Int i = SIMD::Int(y * (1 << 23)) + (127 << 23);
-
-		return As<SIMD::Float>(i);
+		i = SIMD::Int(y * (1 << 23)) + (127 << 23);
 	}
 	else  // RelaxedPrecision / mediump
 	{
@@ -380,10 +381,10 @@ RValue<SIMD::Float> Exp2(RValue<SIMD::Float> x, bool relaxedPrecision)
 		// bit_cast<float>(int(x * 2^23)) is a piecewise linear approximation of 2^x.
 		// See "Fast Exponential Computation on SIMD Architectures" by Malossi et al.
 		SIMD::Float y = MulAdd(r, f, x0);
-		SIMD::Int i = SIMD::Int(MulAdd((1 << 23), y, (127 << 23)));
-
-		return As<SIMD::Float>(i);
+		i = SIMD::Int(MulAdd((1 << 23), y, (127 << 23)));
 	}
+
+	return As<SIMD::Float>((isNaN & As<SIMD::Int>(x)) | (~isNaN & i));
 }
 
 RValue<SIMD::Float> Log2_legacy(RValue<SIMD::Float> x)
@@ -407,7 +408,9 @@ RValue<SIMD::Float> Log2(RValue<SIMD::Float> x, bool relaxedPrecision)
 {
 	if(SWIFTSHADER_LEGACY_PRECISION)  // TODO(chromium:1299047)
 	{
-		return Log2_legacy(x);
+		SIMD::Int isNaN = IsNan(x);
+		SIMD::Float res = Log2_legacy(x);
+		return As<SIMD::Float>((isNaN & As<SIMD::Int>(x)) | (~isNaN & As<SIMD::Int>(res)));
 	}
 
 	if(!relaxedPrecision)  // highp
@@ -434,7 +437,9 @@ RValue<SIMD::Float> Log2(RValue<SIMD::Float> x, bool relaxedPrecision)
 
 		SIMD::Float z = MulAdd(MulAdd(MulAdd(MulAdd(MulAdd(MulAdd(MulAdd(a, m, b), m, c), m, d), m, e), m, f), m, g), m, h);
 
-		return MulAdd(z, m, y);
+		SIMD::Float res = MulAdd(z, m, y);
+		SIMD::Int isNaN = IsNan(x);
+		return As<SIMD::Float>((isNaN & im) | (~isNaN & As<SIMD::Int>(res)));
 	}
 	else  // RelaxedPrecision / mediump
 	{
@@ -455,7 +460,9 @@ RValue<SIMD::Float> Log2(RValue<SIMD::Float> x, bool relaxedPrecision)
 
 		SIMD::Float f = MulAdd(MulAdd(a, m, b), m, c);
 
-		return MulAdd(f, m, y);
+		SIMD::Float res = MulAdd(f, m, y);
+		SIMD::Int isNaN = IsNan(x);
+		return As<SIMD::Float>((isNaN & im) | (~isNaN & As<SIMD::Int>(res)));
 	}
 }
 
@@ -473,7 +480,9 @@ RValue<SIMD::Float> Pow(RValue<SIMD::Float> x, RValue<SIMD::Float> y, bool relax
 {
 	SIMD::Float log = Log2(x, relaxedPrecision);
 	log *= y;
-	return Exp2(log, relaxedPrecision);
+	SIMD::Float res = Exp2(log, relaxedPrecision);
+	SIMD::Int isZeroBase = CmpEQ(x, 0.0f) & CmpGT(y, 0.0f);
+	return As<SIMD::Float>(~isZeroBase & As<SIMD::Int>(res));
 }
 
 RValue<SIMD::Float> Sinh(RValue<SIMD::Float> x, bool relaxedPrecision)
