@@ -106,11 +106,15 @@ void SpirvEmitter::EmitGroupNonUniform(InsnIterator insn)
 
 	case spv::OpGroupNonUniformAllEqual:
 		{
+			auto &valueType = shader.getObjectType(insn.word(4));
+			bool isFloat = (valueType.opcode() == spv::OpTypeFloat) ||
+			               (valueType.opcode() == spv::OpTypeVector &&
+			                shader.getType(valueType.element).opcode() == spv::OpTypeFloat);
 			Operand value(shader, *this, insn.word(4));
 			auto res = SIMD::UInt(0xffffffff);
 			SIMD::UInt active = As<SIMD::UInt>(activeLaneMask());  // Considers helper invocations active. See b/151137030
 			SIMD::UInt inactive = ~active;
-			for(auto i = 0u; i < type.componentCount; i++)
+			for(auto i = 0u; i < value.componentCount; i++)
 			{
 				SIMD::UInt v = value.UInt(i) & active;
 				SIMD::UInt filled = v;
@@ -118,7 +122,15 @@ void SpirvEmitter::EmitGroupNonUniform(InsnIterator insn)
 				{
 					filled |= filled.yzwx & inactive;  // Populate inactive 'holes' with a live value
 				}
-				res &= AndAll(CmpEQ(filled.xyzw, filled.yzwx));
+				if(isFloat)
+				{
+					SIMD::Float f = As<SIMD::Float>(filled);
+					res &= AndAll(As<SIMD::UInt>(CmpEQ(f.xyzw, f.yzwx)));
+				}
+				else
+				{
+					res &= AndAll(CmpEQ(filled.xyzw, filled.yzwx));
+				}
 			}
 			dst.move(0, res);
 		}
