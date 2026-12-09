@@ -183,7 +183,7 @@ void SpirvEmitter::EmitExtGLSLstd450(Spirv::InsnIterator insn)
 			auto x = Operand(shader, *this, insn.word(6));
 			for(auto i = 0u; i < type.componentCount; i++)
 			{
-				dst.move(i, CmpNLT(x.Float(i), edge.Float(i)) & As<SIMD::Int>(SIMD::Float(1.0f)));
+				dst.move(i, CmpUNLT(x.Float(i), edge.Float(i)) & As<SIMD::Int>(SIMD::Float(1.0f)));
 			}
 		}
 		break;
@@ -287,7 +287,7 @@ void SpirvEmitter::EmitExtGLSLstd450(Spirv::InsnIterator insn)
 
 			SIMD::Float d = FDot(type.componentCount, I, N);
 			SIMD::Float k = SIMD::Float(1.0f) - eta.Float(0) * eta.Float(0) * (SIMD::Float(1.0f) - d * d);
-			SIMD::Int pos = CmpNLT(k, SIMD::Float(0.0f));
+			SIMD::Int pos = CmpUNLT(k, SIMD::Float(0.0f));
 			SIMD::Float t = (eta.Float(0) * d + Sqrt(k, r.RelaxedPrecision));
 
 			for(auto i = 0u; i < type.componentCount; i++)
