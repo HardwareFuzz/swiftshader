@@ -237,17 +237,17 @@ void Spirv::EvalSpecConstantBinaryOp(InsnIterator insn)
 			break;
 		case spv::OpSDiv:
 			if(r == 0) r = UINT32_MAX;
-			if(l == static_cast<uint32_t>(INT32_MIN)) l = UINT32_MAX;
+			if(l == static_cast<uint32_t>(INT32_MIN) && r == UINT32_MAX) l = UINT32_MAX;
 			v = static_cast<int32_t>(l) / static_cast<int32_t>(r);
 			break;
 		case spv::OpSRem:
 			if(r == 0) r = UINT32_MAX;
-			if(l == static_cast<uint32_t>(INT32_MIN)) l = UINT32_MAX;
+			if(l == static_cast<uint32_t>(INT32_MIN) && r == UINT32_MAX) l = UINT32_MAX;
 			v = static_cast<int32_t>(l) % static_cast<int32_t>(r);
 			break;
 		case spv::OpSMod:
 			if(r == 0) r = UINT32_MAX;
-			if(l == static_cast<uint32_t>(INT32_MIN)) l = UINT32_MAX;
+			if(l == static_cast<uint32_t>(INT32_MIN) && r == UINT32_MAX) l = UINT32_MAX;
 			// Test if a signed-multiply would be negative.
 			v = static_cast<int32_t>(l) % static_cast<int32_t>(r);
 			if((v & 0x80000000) != (r & 0x80000000))
