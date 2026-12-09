@@ -4557,8 +4557,10 @@ RValue<SIMD::Float> Frac(RValue<SIMD::Float> x)
 	SIMD::Float frc = x - Floor(x);
 
 	// x - floor(x) can be 1.0 for very small negative x.
-	// Clamp against the value just below 1.0.
-	return Min(frc, As<SIMD::Float>(SIMD::Int(0x3F7FFFFF)));
+	// Clamp against the value just below 1.0, while preserving NaN.
+	SIMD::Float clamped = Min(frc, As<SIMD::Float>(SIMD::Int(0x3F7FFFFF)));
+	SIMD::Int isNaN = ~CmpEQ(frc, frc);
+	return As<SIMD::Float>((isNaN & As<SIMD::Int>(frc)) | (~isNaN & As<SIMD::Int>(clamped)));
 }
 
 RValue<SIMD::Float> Floor(RValue<SIMD::Float> x)
