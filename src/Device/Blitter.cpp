@@ -1877,11 +1877,30 @@ void Blitter::blit(const vk::Image *src, vk::Image *dst, VkImageBlit2KHR region,
 
 	State state(srcFormat, dstFormat, src->getSampleCount(), dst->getSampleCount(),
 	            Options{ doFilter, allowSRGBConversion });
-	state.clampToEdge = (region.srcOffsets[0].x < 0) ||
-	                    (region.srcOffsets[0].y < 0) ||
-	                    (static_cast<uint32_t>(region.srcOffsets[1].x) > srcExtent.width) ||
-	                    (static_cast<uint32_t>(region.srcOffsets[1].y) > srcExtent.height) ||
-	                    (doFilter && ((x0 < 0.5f) || (y0 < 0.5f)));
+	int minSrcX = std::min(region.srcOffsets[0].x, region.srcOffsets[1].x);
+	int maxSrcX = std::max(region.srcOffsets[0].x, region.srcOffsets[1].x);
+	int minSrcY = std::min(region.srcOffsets[0].y, region.srcOffsets[1].y);
+	int maxSrcY = std::max(region.srcOffsets[0].y, region.srcOffsets[1].y);
+	int minSrcZ = std::min(region.srcOffsets[0].z, region.srcOffsets[1].z);
+	int maxSrcZ = std::max(region.srcOffsets[0].z, region.srcOffsets[1].z);
+	float firstX = region.srcOffsets[0].x + 0.5f * widthRatio;
+	float lastX = region.srcOffsets[1].x - 0.5f * widthRatio;
+	float firstY = region.srcOffsets[0].y + 0.5f * heightRatio;
+	float lastY = region.srcOffsets[1].y - 0.5f * heightRatio;
+	float firstZ = region.srcOffsets[0].z + 0.5f * depthRatio;
+	float lastZ = region.srcOffsets[1].z - 0.5f * depthRatio;
+	state.clampToEdge = (minSrcX < 0) ||
+	                    (minSrcY < 0) ||
+	                    (minSrcZ < 0) ||
+	                    (static_cast<uint32_t>(maxSrcX) > srcExtent.width) ||
+	                    (static_cast<uint32_t>(maxSrcY) > srcExtent.height) ||
+	                    (static_cast<uint32_t>(maxSrcZ) > srcExtent.depth) ||
+	                    (doFilter && ((std::min(firstX, lastX) < 0.5f) ||
+	                                  (std::max(firstX, lastX) > srcExtent.width - 0.5f) ||
+	                                  (std::min(firstY, lastY) < 0.5f) ||
+	                                  (std::max(firstY, lastY) > srcExtent.height - 0.5f) ||
+	                                  (std::min(firstZ, lastZ) < 0.5f) ||
+	                                  (std::max(firstZ, lastZ) > srcExtent.depth - 0.5f)));
 	state.filter3D = (region.srcOffsets[1].z - region.srcOffsets[0].z) !=
 	                 (region.dstOffsets[1].z - region.dstOffsets[0].z);
 
