@@ -881,8 +881,10 @@ SIMD::UInt floatToHalfBits(SIMD::UInt floatBits, bool storeInUpperBits)
 	SIMD::UInt rounded = base + bias + SIMD::UInt(0x00000FFF) + ((base >> 13) & SIMD::UInt(1));
 	SIMD::UInt fp16u = rounded >> 13;
 
-	// Infinity
-	fp16u |= CmpNLE(abs, SIMD::UInt(0x47FFEFFF)) & SIMD::UInt(0x7FFF);
+	// Overflow, Infinity, and NaN
+	SIMD::UInt isInf = CmpNLE(abs, SIMD::UInt(0x477FEFFF));
+	SIMD::UInt isNaN = CmpNLE(abs, SIMD::UInt(0x7F800000));
+	fp16u = (~isInf & fp16u) | (isInf & SIMD::UInt(0x7C00)) | (isNaN & SIMD::UInt(0x0200));
 
 	return storeInUpperBits ? (sign | (fp16u << 16)) : ((sign >> 16) | fp16u);
 }
